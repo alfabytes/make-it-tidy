@@ -1,7 +1,9 @@
 import { DndContext } from "@dnd-kit/core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Dispatch } from "react";
+import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { BridgeClient } from "../../lib/bridgeClient";
+import type { EditorAction } from "../../state/editorReducer";
 import type { AppItem, DeviceMetrics, FolderItem, PageModel } from "../../state/types";
 import { AppTile } from "../AppTile";
 import { FolderPopover } from "../FolderPopover";
@@ -43,11 +45,11 @@ function renderPageFrame(
     canReorderLeft?: boolean;
     canReorderRight?: boolean;
     canRemove?: boolean;
-    dispatch?: ReturnType<typeof vi.fn>;
-    onWidgetSlotsChange?: ReturnType<typeof vi.fn>;
+    dispatch?: Mock<Dispatch<EditorAction>>;
+    onWidgetSlotsChange?: Mock<(pageIndex: number, slots: number) => void>;
   },
 ) {
-  const dispatch = options?.dispatch ?? vi.fn();
+  const dispatch = options?.dispatch ?? vi.fn<Dispatch<EditorAction>>();
   const client = makeClient();
   const utils = render(
     <DndContext>
@@ -188,7 +190,7 @@ describe("PageFrame", () => {
   });
 
   it("dispatches SET_WIDGET_SLOTS and calls onWidgetSlotsChange from stepper", () => {
-    const onWidgetSlotsChange = vi.fn();
+    const onWidgetSlotsChange = vi.fn<(pageIndex: number, slots: number) => void>();
     const page: PageModel = {
       index: 1,
       items: [makeApp(1)],
@@ -211,8 +213,8 @@ describe("PageFrame", () => {
 
 describe("FolderPopover", () => {
   it("reverts inline rename on Escape without dispatching RENAME_FOLDER or closing popover", () => {
-    const dispatch = vi.fn();
-    const onClose = vi.fn();
+    const dispatch = vi.fn<Dispatch<EditorAction>>();
+    const onClose = vi.fn<() => void>();
     const folder: FolderItem = {
       type: "folder",
       id: "folder-1",
@@ -289,8 +291,8 @@ describe("FolderTile", () => {
     const previewImgs = container.querySelectorAll("img");
     expect(previewImgs.length).toBe(4);
     const gridEl = previewImgs[0].parentElement as HTMLElement;
-    expect(gridEl.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))");
-    expect(gridEl.style.gridTemplateRows).toBe("repeat(2, minmax(0, 1fr))");
+    expect(gridEl.style.gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(?:px)?, 1fr\)\)$/);
+    expect(gridEl.style.gridTemplateRows).toMatch(/^repeat\(2, minmax\(0(?:px)?, 1fr\)\)$/);
   });
 });
 
